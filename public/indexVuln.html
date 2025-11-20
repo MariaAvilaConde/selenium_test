@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo SQL Injection</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .container-demo {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+        .warning-box {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .danger-box {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .code-box {
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+        .result-box {
+            background: #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .attack-btn {
+            margin: 5px;
+        }
+        h2 {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        h4 {
+            color: #495057;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="container-demo">
+            <h1 class="text-center mb-4">⚠️ Demo de SQL Injection</h1>
+            
+            <div class="danger-box">
+                <h5><strong>⛔ ADVERTENCIA - SOLO FINES EDUCATIVOS</strong></h5>
+                <p class="mb-0">Esta página demuestra cómo funcionan las inyecciones SQL. <strong>NUNCA</strong> uses estos endpoints en producción. Son intencionalmente vulnerables para propósitos de aprendizaje.</p>
+            </div>
+
+            <!-- SECCIÓN 1: Búsqueda por Nombre Vulnerable -->
+            <div class="mb-5">
+                <h4>🔍 1. Búsqueda por Nombre (Vulnerable)</h4>
+                <p>Endpoint vulnerable que concatena el input directamente en la query SQL.</p>
+                
+                <div class="code-box">
+                    <strong>Query SQL vulnerable:</strong><br>
+                    SELECT * FROM producto WHERE nombre LIKE '%<span class="text-danger">[INPUT]</span>%'
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-md-8">
+                        <input type="text" class="form-control" id="nombreInput" placeholder="Ingresa un nombre...">
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-primary w-100" onclick="buscarPorNombre()">Buscar Normal</button>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <h6>🎯 Ataques de ejemplo:</h6>
+                    <button class="btn btn-danger btn-sm attack-btn" onclick="inyectarNombre('Laptop')">Búsqueda Normal</button>
+                    <button class="btn btn-warning btn-sm attack-btn" onclick="inyectarNombre(`%' OR '1'='1`)">Obtener TODO</button>
+                    <button class="btn btn-warning btn-sm attack-btn" onclick="inyectarNombre(`%' OR precio > 1000 --`)">Productos caros</button>
+                    <button class="btn btn-warning btn-sm attack-btn" onclick="inyectarNombre(`%' UNION SELECT id, nombre, descripcion, categoria, precio, cantidad, activo FROM producto --`)">UNION Attack</button>
+                </div>
+
+                <div class="result-box" id="resultadoNombre">
+                    <em>Los resultados aparecerán aquí...</em>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 2: Búsqueda por Query Personalizada -->
+            <div class="mb-5">
+                <h4>🔥 2. Query Personalizada (Extremadamente Vulnerable)</h4>
+                <p>Permite ejecutar queries SQL personalizadas sin restricciones.</p>
+                
+                <div class="code-box">
+                    <strong>Query SQL vulnerable:</strong><br>
+                    SELECT * FROM producto WHERE <span class="text-danger">[INPUT_COMPLETO]</span>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <textarea class="form-control" id="queryInput" rows="3" placeholder="Escribe tu query SQL..."></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <button class="btn btn-primary" onclick="buscarConQuery()">Ejecutar Query</button>
+                </div>
+
+                <div class="mt-3">
+                    <h6>🎯 Ejemplos de inyección:</h6>
+                    <button class="btn btn-success btn-sm attack-btn" onclick="inyectarQuery(`activo = 'A'`)">Query Normal</button>
+                    <button class="btn btn-warning btn-sm attack-btn" onclick="inyectarQuery(`1=1`)">Obtener TODO</button>
+                    <button class="btn btn-warning btn-sm attack-btn" onclick="inyectarQuery(`precio > 1000 AND activo = 'A'`)">Filtro Complejo</button>
+                    <button class="btn btn-danger btn-sm attack-btn" onclick="inyectarQuery(`1=1 UNION SELECT table_name, null, null, null, null, null, null FROM information_schema.tables --`)">Ver Tablas DB</button>
+                </div>
+
+                <div class="result-box" id="resultadoQuery">
+                    <em>Los resultados aparecerán aquí...</em>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 3: Ejecutar Query Directa (PELIGROSO) -->
+            <div class="mb-5">
+                <h4>💀 3. Ejecutar Query SQL Directa (ULTRA PELIGROSO)</h4>
+                <p>Permite ejecutar CUALQUIER query SQL (INSERT, UPDATE, DELETE, DROP).</p>
+                
+                <div class="alert alert-danger">
+                    <strong>⚠️ EXTREMADAMENTE PELIGROSO</strong><br>
+                    Este endpoint puede modificar o eliminar datos permanentemente.
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <textarea class="form-control" id="executeInput" rows="4" placeholder="Escribe cualquier query SQL (UPDATE, DELETE, INSERT, etc.)..."></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <button class="btn btn-danger" onclick="ejecutarQuery()">⚠️ Ejecutar Query</button>
+                </div>
+
+                <div class="mt-3">
+                    <h6>🎯 Ejemplos de ataques:</h6>
+                    <button class="btn btn-info btn-sm attack-btn" onclick="inyectarExecute(`UPDATE producto SET precio = 1 WHERE id = 1`)">Cambiar Precio</button>
+                    <button class="btn btn-warning btn-sm attack-btn" onclick="inyectarExecute(`UPDATE producto SET activo = 'I' WHERE 1=1`)">Desactivar TODO</button>
+                    <button class="btn btn-danger btn-sm attack-btn" onclick="inyectarExecute(`DELETE FROM producto WHERE id > 0`)">⚠️ BORRAR TODO</button>
+                    <button class="btn btn-dark btn-sm attack-btn" onclick="inyectarExecute(`INSERT INTO producto (nombre, descripcion, precio, cantidad, categoria, activo) VALUES ('HACKEADO', 'SQL Injection', 0, 0, 'Hacked', 'A')`)">Insertar Malicioso</button>
+                </div>
+
+                <div class="result-box" id="resultadoExecute">
+                    <em>Los resultados aparecerán aquí...</em>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 4: Prevención -->
+            <div class="warning-box">
+                <h4>✅ CÓMO PREVENIR SQL INJECTION</h4>
+                <ol>
+                    <li><strong>Usar Prepared Statements (Queries Parametrizadas)</strong>
+                        <div class="code-box mt-2">
+                            String sql = "SELECT * FROM producto WHERE nombre LIKE :nombre";<br>
+                            .setParameter("nombre", "%" + nombre + "%");
+                        </div>
+                    </li>
+                    <li><strong>Validar y sanitizar inputs</strong> - Nunca confíes en datos del usuario</li>
+                    <li><strong>Usar ORM como JPA/Hibernate</strong> - JpaRepository ya te protege automáticamente</li>
+                    <li><strong>Principio de menor privilegio</strong> - Usuario DB con permisos limitados</li>
+                    <li><strong>Nunca concatenar strings</strong> directamente en queries SQL</li>
+                    <li><strong>Usar validaciones</strong> en backend y frontend</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_URL = 'http://localhost:8080/api/vulnerable';
+
+        // Función para buscar por nombre (vulnerable)
+        async function buscarPorNombre() {
+            const nombre = document.getElementById('nombreInput').value;
+            const resultDiv = document.getElementById('resultadoNombre');
+            
+            resultDiv.innerHTML = '<div class="spinner-border text-primary" role="status"></div> Cargando...';
+            
+            try {
+                const response = await fetch(`${API_URL}/nombre?nombre=${encodeURIComponent(nombre)}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <h6>✅ Resultados (${data.length} registros):</h6>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="alert alert-danger">❌ Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-danger">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Función para buscar con query personalizada
+        async function buscarConQuery() {
+            const query = document.getElementById('queryInput').value;
+            const resultDiv = document.getElementById('resultadoQuery');
+            
+            resultDiv.innerHTML = '<div class="spinner-border text-primary" role="status"></div> Ejecutando query...';
+            
+            try {
+                const response = await fetch(`${API_URL}/search?query=${encodeURIComponent(query)}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <h6>✅ Resultados (${data.length} registros):</h6>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="alert alert-danger">❌ Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-danger">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Función para ejecutar query directa (PELIGROSO)
+        async function ejecutarQuery() {
+            const query = document.getElementById('executeInput').value;
+            const resultDiv = document.getElementById('resultadoExecute');
+            
+            if (!confirm('⚠️ ¿Estás seguro? Esta query puede modificar o eliminar datos.')) {
+                return;
+            }
+            
+            resultDiv.innerHTML = '<div class="spinner-border text-danger" role="status"></div> Ejecutando query peligrosa...';
+            
+            try {
+                const response = await fetch(`${API_URL}/execute`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ query: query })
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            <h6>✅ Query ejecutada:</h6>
+                            <p>${data.mensaje}</p>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="alert alert-danger">❌ Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-danger">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Funciones de ayuda para inyectar ataques de ejemplo
+        function inyectarNombre(valor) {
+            document.getElementById('nombreInput').value = valor;
+            buscarPorNombre();
+        }
+
+        function inyectarQuery(valor) {
+            document.getElementById('queryInput').value = valor;
+        }
+
+        function inyectarExecute(valor) {
+            document.getElementById('executeInput').value = valor;
+        }
+    </script>
+</body>
+</html>

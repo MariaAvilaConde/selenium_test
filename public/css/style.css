@@ -1,0 +1,57 @@
+body {
+  background: white;
+  min-height: 100vh;
+  padding: 20px 0;
+  color: black;
+}
+
+.main-container {
+  background: white;
+  border-radius: 15px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  padding: 30px;
+  margin-bottom: 30px;
+}
+
+.header-title {
+  color: #667eea;
+  font-weight: bold;
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.btn-custom {
+  border-radius: 8px;
+  padding: 8px 20px;
+  font-weight: 500;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+.badge-activo {
+  background-color: #28a745;
+  font-size: 0.85rem;
+}
+
+.badge-inactivo {
+  background-color: #dc3545;
+  font-size: 0.85rem;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 5px;
+}
+
+.form-label {
+  font-weight: 600;
+  color: #495057;
+}
+
+.loading {
+  display: none;
+  text-align: center;
+  padding: 20px;
+}
